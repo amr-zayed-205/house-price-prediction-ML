@@ -1,338 +1,416 @@
-<div align="center">
+# SmartDeal AI
 
-<img src="assets/ui_form.png" alt="House Price Predictor Banner" width="600"/>
+**Indian Real Estate Pricing & Strategy Intelligence**
 
-# 🏠 House Price Predictor
-
-### End-to-End Machine Learning Web App for Indian Real Estate Valuation
-
-**Predict residential property prices across India in seconds** — powered by a production-grade **Scikit-Learn Pipeline**, served through **FastAPI**, and delivered via a sleek **React + TypeScript** dashboard.
-
-[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-18.x-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Scikit-Learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
-[![Vite](https://img.shields.io/badge/Vite-5.x-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-
-</div>
+A full-stack machine learning web application that predicts fair market value for Indian residential properties and turns that prediction into actionable pricing strategy for sellers and buyers.
 
 ---
 
-## 📑 Table of Contents
+## Overview
 
-- [📌 About The Project](#-about-the-project)
-- [✨ Key Features](#-key-features)
-- [🧠 Architecture](#-architecture)
-- [🛠️ Tech Stack](#️-tech-stack)
-- [📊 Dataset & Model Performance](#-dataset--model-performance)
-- [🖼️ UI/UX Sneak Peek](#️-uiux-sneak-peek)
-- [📈 Exploratory Data Analysis](#-exploratory-data-analysis)
-- [📁 Project Structure](#-project-structure)
-- [🚀 Getting Started](#-getting-started)
-- [🔌 API Reference](#-api-reference)
-- [🗺️ Roadmap](#️-roadmap)
-- [🧑‍💻 Author & Contributions](#-author--contributions)
+SmartDeal AI takes a set of property details — location, carpet area, floor, bathrooms, balconies, furnishing, transaction type, ownership, and facing direction — and returns a **fair market value prediction** from a trained regression model.
+
+On top of that raw prediction, the app layers business logic to help two different audiences:
+
+- **Sellers** get a fair-value baseline plus quick-sale / balanced / max-profit pricing anchors.
+- **Buyers** can enter a seller's asking price and get a deal verdict (great deal / fair / overpriced), a suggested offer, and a side-by-side comparison view.
+
+The ML model is a scikit-learn pipeline (preprocessing + `RandomForestRegressor`) trained on ~187K Indian property listings, served through a FastAPI backend and consumed by a React + TypeScript frontend.
 
 ---
 
-## 📌 About The Project
+## Project Evolution
 
-Valuing residential real estate accurately is hard — prices depend on **non-linear interactions** between unit size, floor level, locality premiums, and property condition. This project automates that valuation process end-to-end: it transforms raw, messy property listings into **reliable price estimates in Indian Rupees (₹ INR)**, exposed through a clean, decoupled microservice architecture.
+### `v1.0.0-legacy` branch
+The original submission of the project, tagged as **v1.0.0 — Baseline Model**. This branch is preserved as-is and documents the earlier implementation.
 
-> 💡 **In short:** Enter a property's specs — location, area, floor, amenities — and get an instant, data-driven price estimate.
+### `main` branch (current)
+The current, actively developed version. Commit history on `main` shows the project growing into a full-stack application — a dedicated FastAPI prediction service was added (`feat(backend): implement FastAPI prediction service with...`), followed by the complete fullstack build-out (`feat(project): complete fullstack house price prediction app...`) with the React/TypeScript frontend, seller/buyer strategy logic, and deal comparison UI.
 
-The system was trained on **~187,000 real property listings** across India and selects the best-performing regression model automatically based on cross-validated accuracy.
+| Area | `v1.0.0-legacy` | `main` (current) |
+|---|---|---|
+| Scope | Basic Price Prediction | Full-stack app: FastAPI backend + React/TS frontend |
+| Backend | Basic FastAPI service serving single point estimates | FastAPI service (`/predict`, `/health`) serving the trained pipeline |
+| Frontend | Simple React UI for basic price output | React 19 + TypeScript + Vite + Tailwind |
+| Features | Standard single form & result card | Seller strategy, buyer deal analysis, deal comparison modal |
 
----
-
-## ✨ Key Features
-
-- 🎯 **Accurate Predictions** — Random Forest Regressor achieving an **R² of 0.85** on unseen test data.
-- ⚡ **Real-Time Inference** — FastAPI backend serves predictions instantly via a serialized pipeline artifact.
-- 🧹 **Robust Data Cleaning** — Custom regex parsing handles messy real-world price and area formats (`Lac`, `Cr`, `sqft`, `sqm`, `sq. yards`).
-- 🗺️ **Smart Location Handling** — Top 50 high-frequency localities are preserved; long-tail entries fall back to `"other"` to avoid dimensionality blow-up.
-- 🔒 **Leakage-Free Pipeline** — All preprocessing (scaling, imputing, encoding) is bundled into a single serializable `ColumnTransformer` + model pipeline.
-- 💻 **Modern Interactive UI** — Dynamic React form with validation and top-locality selectors.
-- 📑 **Auto-Generated API Docs** — Interactive Swagger UI out of the box via FastAPI.
-- ✅ **Tested Endpoints** — Automated `pytest` suite covering prediction and health-check routes.
 
 ---
 
-## 🧠 Architecture
+## Key Features
 
-```text
-       ┌────────────────────────────────────────────────────────┐
-       │   React 18 + TypeScript Client (Vite @ Port 5173)      │
-       │   - Dynamic Form Validation & Top Locality Selectors   │
-       └───────────────────────────┬────────────────────────────┘
-                                    │ HTTP POST /predict (JSON)
-                                    ▼
-       ┌────────────────────────────────────────────────────────┐
-       │        FastAPI REST API Service (Port 8000)            │
-       │   - Pydantic V2 Request Validation & Error Handling    │
-       └───────────────────────────┬────────────────────────────┘
-                                    │
-                                    ▼
-       ┌────────────────────────────────────────────────────────┐
-       │        Trained Pipeline Artifact (house_price.pkl)     │
-       │   - Feature Mapping & Encoding                         │
-       │   - Random Forest Regressor Inference                  │
-       └────────────────────────────────────────────────────────┘
+- **ML-based price prediction** — `RandomForestRegressor` pipeline trained on cleaned listing data, served via a `/predict` API endpoint.
+- **Seller Strategy** — from the predicted fair value, the app derives three anchor prices: Quick Sale (~94% of fair value), Balanced (fair value), and Max Profit (~107% of fair value).
+- **Buyer Deal Analysis** — given a seller's asking price, the app computes the percentage difference from fair value, a verdict (`GREAT_DEAL` / `FAIR` / `OVERPRICED`), and a suggested offer (~97.5% of fair value).
+- **Deal Comparison Report** — a modal (`ComparisonModal.tsx`) showing Seller Asking Price, Fair Value (model baseline), and Target Offer side by side.
+- **Location-aware pricing** — the model is trained on `location_grouped` (top 30 Indian cities/localities, others bucketed as `"other"`) as a categorical feature.
+- **Resilient frontend** — if the backend is unreachable, the frontend falls back to a local rate-based estimate so the UI still returns a usable number.
+
+---
+
+## How It Works
+
+```
+User Input (property form)
+        ↓
+React Frontend (PredictionForm)
+        ↓
+predictionClient.ts  →  POST /predict
+        ↓
+FastAPI Backend (prediction route)
+        ↓
+Preprocessing (request → DataFrame)
+        ↓
+ML Pipeline (ColumnTransformer + RandomForestRegressor)
+        ↓
+Predicted Price
+        ↓
+Business Logic (seller strategies / buyer verdict, computed client-side)
+        ↓
+Result / Comparison UI
 ```
 
 ---
 
-## 🛠️ Tech Stack
+## System Architecture
 
-<table>
-<tr>
-<td valign="top" width="33%">
+```mermaid
+flowchart LR
+    User --> Frontend["React Frontend<br/>(PredictionForm, ResultPage, ComparisonModal)"]
+    Frontend -->|POST /predict| Backend["FastAPI Backend<br/>(prediction route)"]
+    Backend --> Preprocess["preprocess_input()"]
+    Preprocess --> Model["RandomForestRegressor Pipeline<br/>(house_price.pkl)"]
+    Model --> Prediction["Predicted Price"]
+    Prediction --> Backend
+    Backend -->|JSON response| Frontend
+    Frontend --> Strategy["Seller/Buyer Strategy Logic<br/>(client-side)"]
+    Strategy --> User
+```
 
-**🎨 Frontend**
+---
 
-![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+## Machine Learning
 
-</td>
-<td valign="top" width="33%">
+**Dataset:** [House Price Dataset — Juhi Bhojani](https://www.kaggle.com/datasets/juhibhojani/house-price) — ~187,531 Indian property listings, 21 raw columns.
 
-**⚙️ Backend**
+**Target:** `price_clean` — sale price in rupees, parsed from the raw `Amount(in rupees)` text field (handles `"Lac"` and `"Cr"` suffixes).
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
-![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=flat-square&logo=pydantic&logoColor=white)
+**Cleaning & feature engineering:**
+- **Area** → `carpet_area_sqft`, normalizing `sqft` / `sqm` / `sq. yards`, with `Super Area` as a fallback when `Carpet Area` is missing.
+- **Floor** → `floor_num`, mapping `Ground → 0`, `Basement → -1`, extracting the leading integer otherwise.
+- **Amenities** → `bathroom_num`, `balcony_num` parsed to numeric.
+- **Location grouping** → top 30 most frequent locations kept as-is; everything else bucketed into `"other"` (`location_grouped`).
+- **Outlier removal** — listings with `price_per_sqft` outside the 1st–99th percentile were dropped to reduce data-entry noise.
 
-</td>
-<td valign="top" width="33%">
+**Final feature set:**
 
-**🤖 Machine Learning**
+| Type | Columns |
+|---|---|
+| Numeric | `carpet_area_sqft`, `floor_num`, `bathroom_num`, `balcony_num` |
+| Categorical | `location_grouped`, `Furnishing`, `Transaction`, `Ownership`, `facing` |
 
-![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikit-learn&logoColor=white)
-![Pandas](https://img.shields.io/badge/Pandas-150458?style=flat-square&logo=pandas&logoColor=white)
-![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white)
+**Pipeline:** numeric features are median-imputed and standard-scaled; categorical features are most-frequent-imputed and one-hot encoded (`handle_unknown="ignore"`), combined via `ColumnTransformer` and fed into the regressor.
 
-</td>
-</tr>
+**Models compared:** `LinearRegression`, `RandomForestRegressor`, `GradientBoostingRegressor` — evaluated on an 80/20 train/test split.
+
+**Winning model:** `RandomForestRegressor` (`n_estimators=40, max_depth=14, min_samples_leaf=5`) — chosen because price depends on non-linear interactions between location, area, and amenities that a linear model can't capture, and it clearly outperformed the alternatives on the held-out set (see metrics below). This was confirmed with 5-fold cross-validation.
+
+An appendix experiment tested training on a log-transformed target (`log1p(price)`); it didn't improve results and was **not** used in the final exported model — the shipped pipeline trains on raw `price_clean`.
+
+---
+
+## Model Performance
+
+Evaluated on the held-out test set:
+
+| Model | MAE (INR) | RMSE (INR) | R² |
+|---|---|---|---|
+| **RandomForestRegressor** ✅ | ~1,292,981 | ~3,355,791 | **0.9202** |
+| GradientBoostingRegressor | ~2,406,595 | ~4,242,776 | 0.8724 |
+| LinearRegression | ~4,181,275 | ~6,818,954 | 0.6703 |
+
+<img src="assets/predicted_vs_actual.png" width="700" alt="Predicted vs Actual price scatter plot for the winning model">
+
+---
+
+## Exploratory Data Analysis
+
+- **Price distribution** is heavily right-skewed on a linear scale but closer to log-normal on a log scale — a good fit for tree-based models, which handle skew well without a target transform.
+- **Price vs. carpet area** shows a clear positive relationship, but with wide variance at every size — location and amenities matter beyond area alone.
+- **Average price by location** varies substantially across the top 15 locations, confirming `location_grouped` as a strong predictor.
+- **Furnishing & bathroom count** — fully furnished listings trend higher, and price rises with bathroom count, supporting their inclusion as model features.
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/price_distribution.png" width="100%" alt="Price distribution on a log scale">
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/price_by_location.png" width="100%" alt="Average price by top 15 locations">
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="assets/furnishing_and_bathrooms.png" width="100%" alt="Price by furnishing status and number of bathrooms">
+</p>
+
+---
+
+## Product Screenshots
+
+The frontend is designed around two practical workflows: **Seller Strategy** for pricing a property and **Buyer Deal Analysis** for evaluating an asking price.
+
+### Seller Strategy
+
+<p align="center">
+  <img src="assets/seller_form.png" width="820" alt="SmartDeal AI Seller Strategy form">
+</p>
+
+The seller workflow collects the property details and returns a fair market value with three pricing strategies: **Quick Sale**, **Balanced**, and **Max Profit**.
+
+### Buyer Deal Analysis
+
+<p align="center">
+  <img src="assets/buyer_form.png" width="820" alt="SmartDeal AI Buyer Deal Analysis form">
+</p>
+
+Buyers can enter a seller's asking price and compare it against the model's fair value to determine whether the property represents a good deal.
+
+### Deal Comparison & Feedback
+
+<table width="100%">
+  <tr>
+    <th width="50%" align="center">Deal Comparison Report</th>
+    <th width="50%" align="center">Feedback</th>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="assets/comparison_report.png" width="100%" alt="SmartDeal AI Deal Comparison Report">
+    </td>
+    <td valign="top">
+      <img src="assets/feedback.png" width="100%" alt="SmartDeal AI feedback dialog">
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      The report summarizes the <b>Seller Asking Price</b>, <b>Fair Value</b>, and recommended <b>Target Offer</b> in one focused view.
+    </td>
+    <td valign="top">
+      Users can rate the pricing benchmark and optionally submit notes to help improve future micro-market valuations.
+    </td>
+  </tr>
 </table>
 
 ---
 
-## 📊 Dataset & Model Performance
+## Technology Stack
 
-- **Source:** [House Price Dataset — Juhi Bhojani](https://www.kaggle.com/datasets/juhibhojani/house-price) (~187,000 property listings across India)
-- **Target Variable:** `price_clean` (continuous, INR)
-- **Key Input Features:** `carpet_area_sqft`, `floor_num`, `bathroom`, `balcony`, `location_grouped`, `Furnishing`, `Transaction`, `Ownership`, `facing`
+### Machine Learning
+- Python
+- pandas, NumPy
+- scikit-learn (`RandomForestRegressor`, `Pipeline`, `ColumnTransformer`)
+- joblib (model serialization)
+- matplotlib, seaborn (EDA visualizations)
 
-Three regression models were evaluated on a held-out 20% test split using identical, cross-validated feature transformations:
+### Backend
+- FastAPI
+- Pydantic / pydantic-settings
+- Uvicorn
+- pytest, httpx (testing)
 
-| Model | MAE (INR) | RMSE (INR) | R² Score | Status |
-| :--- | :---: | :---: | :---: | :---: |
-| **Random Forest Regressor** | **₹ 1,114,024** | **₹ 5,306,273** | **0.8492** | 🏆 **Selected** |
-| Gradient Boosting Regressor | ₹ 2,613,991 | ₹ 6,134,626 | 0.7985 | Evaluated |
-| Linear Regression (Baseline) | ₹ 4,521,805 | ₹ 8,407,485 | 0.6214 | Baseline |
-
-> 📌 **Cross-Validation:** 5-Fold CV Mean R² = **0.8801 (± 0.0243)**. Random Forest was chosen for production due to its superior handling of non-linear interactions across floor levels, carpet areas, and location tiers.
-
-<div align="center">
-<img src="assets/predicted_vs_actual.png" alt="Predicted vs Actual Price" width="600"/>
-</div>
-
----
-
-## 🖼️ UI/UX Sneak Peek
-
-<table>
-<tr>
-<td width="50%" align="center">
-
-**Property Input Form**
-<img src="assets/ui_form.png" alt="Prediction Form UI"/>
-
-</td>
-<td width="50%" align="center">
-
-**Prediction Result**
-<img src="assets/ui_result.png" alt="Prediction Result UI"/>
-
-</td>
-</tr>
-</table>
+### Frontend
+- React 19 + TypeScript
+- Vite
+- Tailwind CSS
+- axios
+- react-router-dom
+- lucide-react (icons)
 
 ---
 
-## 📈 Exploratory Data Analysis
-
-Key insights that shaped feature engineering and model selection:
-
-<table>
-<tr>
-<td width="50%">
-<img src="assets/price_distribution.png" alt="Price Distribution"/>
-</td>
-<td width="50%">
-<img src="assets/price_by_location.png" alt="Average Price by Location"/>
-</td>
-</tr>
-<tr>
-<td width="50%">
-<img src="assets/price_vs_area.png" alt="Price vs Carpet Area"/>
-</td>
-<td width="50%">
-<img src="assets/furnishing_and_bathrooms.png" alt="Price by Furnishing and Bathrooms"/>
-</td>
-</tr>
-</table>
-
-> 💡 Prices are heavily right-skewed and roughly log-normal — a key reason tree-based models like Random Forest outperform linear baselines here. Location and bathroom count emerged as especially strong predictors.
-
----
-
-## 📁 Project Structure
+## Project Structure
 
 ```text
-house-price-project/
+.
+├── assets/                        # Screenshots & EDA charts used in this README
 ├── backend/
 │   ├── app/
-│   │   ├── api/routes/prediction.py     # /health & /predict endpoints
-│   │   ├── core/config.py               # Settings configuration (Pydantic)
-│   │   ├── schemas/prediction.py        # Request/Response schemas
-│   │   ├── services/
-│   │   │   ├── preprocessing.py         # Input sanitation & locality mapping
-│   │   │   └── inference.py             # Model loading & inference runner
-│   │   └── main.py                      # App entry point, CORS & lifespan
-│   ├── models/house_price.pkl           # Serialized Scikit-Learn Pipeline
-│   ├── tests/test_prediction.py         # Automated endpoint & payload tests
-│   ├── Dockerfile                       # Production container definition
-│   └── requirements.txt                 # Pinned backend dependencies
+│   │   ├── main.py                # FastAPI app entrypoint, CORS, model load on startup
+│   │   ├── api/routes/
+│   │   │   └── prediction.py      # /predict, /health routes
+│   │   ├── core/
+│   │   │   └── config.py          # Settings (pydantic-settings)
+│   │   ├── schemas/
+│   │   │   └── prediction.py      # PredictionRequest / PredictionResponse
+│   │   └── services/
+│   │       ├── inference.py       # ModelService: load & predict
+│   │       └── preprocessing.py   # Request → DataFrame
+│   ├── models/
+│   │   └── house_price.pkl        # Trained pipeline artifact
+│   ├── tests/
+│   │   └── test_prediction.py
+│   ├── .env.example
+│   └── requirements.txt
 ├── frontend/
+│   ├── public/
 │   ├── src/
-│   │   ├── api/predictionClient.ts      # Typed HTTP client
-│   │   ├── components/PredictionForm.tsx
-│   │   ├── pages/{HomePage,ResultPage,NotFoundPage}.tsx
-│   │   ├── types/prediction.ts          # TypeScript data interfaces
-│   │   ├── locations.json               # Cached top locality registry
+│   │   ├── api/
+│   │   │   └── predictionClient.ts   # Backend call + business logic (strategies, verdicts)
+│   │   ├── components/
+│   │   │   ├── PredictionForm.tsx
+│   │   │   └── ComparisonModal.tsx
+│   │   ├── pages/
+│   │   │   ├── HomePage.tsx
+│   │   │   ├── ResultPage.tsx
+│   │   │   └── NotFoundPage.tsx
+│   │   ├── types/
+│   │   │   └── prediction.ts
+│   │   ├── locations.json
 │   │   ├── App.tsx
 │   │   └── main.tsx
-│   ├── package.json
-│   └── tsconfig.json
+│   ├── .env.example
+│   └── package.json
 ├── notebooks/
-│   ├── data/                            # Raw dataset directory (.gitignored)
-│   └── house_price_model.ipynb          # EDA, data cleaning & pipeline export
-├── .gitignore
+│   ├── house_price_model.ipynb    # Full data cleaning, EDA, training & export
+│   └── data/
+│       └── house_prices.csv       # Raw dataset (kept out of git; see .gitignore)
 └── README.md
 ```
 
 ---
 
-## 🚀 Getting Started
+## Installation
 
-### ✅ Prerequisites
-
-- **Python** 3.11+
-- **Node.js** 18+ & npm
-- **Git**
-
-### 1️⃣ Dataset Setup
-
-```bash
-kaggle datasets download -d juhibhojani/house-price -p notebooks/data --unzip
-```
-
-### 2️⃣ Backend Setup (FastAPI)
+### Backend Setup
 
 ```bash
 cd backend
-
-# Create & activate a virtual environment
 python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# Linux / macOS:
-# source .venv/bin/activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
-# Install dependencies
 pip install -r requirements.txt
 
-# Run automated tests
-pytest tests/ -v
+# optional — defaults in app/core/config.py work out of the box
+cp .env.example .env
 
-# Launch the API server
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload
 ```
 
-| Resource | URL |
-| :--- | :--- |
-| **Swagger Docs** | `http://localhost:8000/docs` |
-| **Health Check** | `http://localhost:8000/health` |
+The API will be available at `http://localhost:8000` (interactive docs at `/docs`).
 
-### 3️⃣ Frontend Setup (React + Vite)
+### Frontend Setup
 
 ```bash
 cd frontend
-
-# Install dependencies
 npm install
 
-# Start the dev server
-npm run dev
-```
+cp .env.example .env
+# set VITE_API_BASE_URL if your backend isn't on localhost:8000
 
-> 🌐 **Web App:** `http://localhost:5173`
+npm run dev        # development server
+npm run build       # production build
+```
 
 ---
 
-## 🔌 API Reference
+## Environment Variables
+
+### Backend (`backend/.env`)
+
+| Variable | Description | Default |
+|---|---|---|
+| `PROJECT_NAME` | API title shown in FastAPI docs | `House Price Prediction API` |
+| `API_V1_STR` | API version prefix | `""` |
+| `ALLOWED_ORIGINS` | CORS-allowed origins (list) | `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:3000` |
+| `MODEL_PATH` | Path to the trained model artifact | `models/house_price.pkl` |
+
+*(These are read via `pydantic-settings`; all have working defaults, so a `.env` file is optional for local development.)*
+
+### Frontend (`frontend/.env`)
+
+| Variable | Description | Example |
+|---|---|---|
+| `VITE_API_BASE_URL` | Base URL of the backend API | `http://localhost:8000` |
+
+---
+
+## API
+
+### `GET /health`
+Simple liveness check.
+
+**Response**
+```json
+{ "status": "ok" }
+```
 
 ### `POST /predict`
+Returns a predicted fair market value for a given property.
 
-Submits structural parameters and returns a real estate valuation.
-
-**Request Payload** (`application/json`):
-
+**Request body**
 ```json
 {
-  "carpet_area_sqft": 1200.0,
+  "carpet_area_sqft": 1000,
   "floor_num": 3,
-  "bathroom": 2,
-  "balcony": 1,
-  "location": "thane",
-  "furnishing": "Semi-Furnished",
-  "transaction": "Resale",
-  "ownership": "Freehold",
+  "bathroom_num": 2,
+  "balcony_num": 1,
+  "location_grouped": "mumbai",
+  "Furnishing": "Semi-Furnished",
+  "Transaction": "Resale",
+  "Ownership": "Freehold",
   "facing": "East"
 }
 ```
 
-**Response** (`200 OK`):
-
+**Response**
 ```json
 {
-  "predicted_price": 9850000.0
+  "predicted_price": 8500000.0
 }
+```
+
+`location_grouped` must be one of the values in `frontend/src/locations.json` (top 30 Indian cities/localities, plus `"other"`).
+
+---
+
+## Deployment
+
+This project is **not currently deployed**. Both the backend and frontend are run locally as described in [Installation](#installation).
+
+---
+
+## Git Branches
+
+```text
+main
+└── Current version — full-stack app (FastAPI backend + React/TS frontend)
+
+v1-version1
+└── Original submission, tagged  v1.0.0 — Baseline Model
 ```
 
 ---
 
-## 🗺️ Roadmap
+## Future Improvements
 
-- [ ] Add confidence intervals / prediction ranges alongside point estimates
-- [ ] Expand location coverage beyond the current Top 50 localities
-- [ ] Add model explainability (e.g., SHAP values) to the result view
-- [ ] Containerize the frontend and orchestrate full-stack deployment via Docker Compose
-- [ ] Add CI pipeline for automated backend testing on push
+*(Labeled as future work — not yet implemented.)*
+
+- Model explainability (e.g. SHAP values) to show which features drove a given prediction.
+- Expanded training data beyond the current ~187K listings.
+- Model monitoring / drift detection in production.
+- Confidence intervals or uncertainty estimates alongside the point prediction.
+- Persisted deal comparisons and user feedback collection.
 
 ---
 
-## 🧑‍💻 Author & Contributions
+## License
 
-Built with clean architecture, robust ML engineering principles, and production readiness in mind.
+No license has been specified for this project. All rights reserved by the author unless stated otherwise.
 
-**Contributions, issues, and feature requests are welcome!** Feel free to check the [issues page](../../issues) if you'd like to contribute.
+---
 
-<div align="center">
+## Author
 
-⭐ **If you found this project useful, consider giving it a star!** ⭐
-
-</div>
+**Amr Zayed**
+GitHub: [@amr-zayed-205](https://github.com/amr-zayed-205)
