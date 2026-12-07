@@ -262,8 +262,7 @@ Buyers can enter a seller's asking price and compare it against the model's fair
 │   │   │   └── ComparisonModal.tsx
 │   │   ├── pages/
 │   │   │   ├── HomePage.tsx
-│   │   │   ├── ResultPage.tsx
-│   │   │   └── NotFoundPage.tsx
+│   │   │   └── ResultPage.tsx
 │   │   ├── types/
 │   │   │   └── prediction.ts
 │   │   ├── locations.json
@@ -366,11 +365,11 @@ Returns a predicted fair market value for a given property.
 **Response**
 ```json
 {
-  "predicted_price": 8500000.0
+  "predicted_price": 19663278.4
 }
 ```
 
-`location_grouped` must be one of the values in `frontend/src/locations.json` (top 30 Indian cities/localities, plus `"other"`).
+`location_grouped` must be one of the values in `frontend/src/locations.json` (top 30 Indian cities/localities, plus `"other"`). Unknown values are still accepted and fall back to `"other"`. `carpet_area_sqft` must be greater than zero: a zero or negative area returns `422 Unprocessable Entity`.
 
 ---
 
