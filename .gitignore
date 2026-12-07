@@ -4,7 +4,9 @@ venv/
 env/
 pyvenv.cfg
 
-notebooks/data/*.csv
+notebooks/data/*
+!notebooks/data/.gitkeep
+*.zip
 
 .ipynb_checkpoints/
 */.ipynb_checkpoints/
